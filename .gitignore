@@ -1,0 +1,26 @@
+# OS & LaTeX build artifacts
+.DS_Store
+*.blg
+*.aux
+*.log
+
+# Python & build artifacts
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Lean 4 build cache
+lean/.lake/
+
+# Large external corpora & local review reference files
+corpora/dcs/
+corpora/ud_sanskrit/
+corpora/*.tei
+corpora/vedaweb_truth.json
+ISCLS/
+
+# Video rendering node_modules
+video/
+
+paper/iscls2027_demo/iscls.tex
+paper/iscls2027_demo/iscls.bib

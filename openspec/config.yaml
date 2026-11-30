@@ -1,0 +1,11 @@
+schema: spec-driven
+project: panini-boolean-hardware
+version: 0.1.0
+specs_dir: openspec/specs
+changes_dir: openspec/changes
+ground_truth:
+  mahesvara: mahesvara_sutrani.txt
+  ashtadhyayi: ashtadhyayi/
+  dhatupatha: dhatupatha/
+  ganapatha: ganapatha/
+  unadi: unadi/

@@ -1,0 +1,24 @@
+{
+  "ud_ufal": {
+    "sentences": 230,
+    "exact_roundtrips": 230,
+    "tokens": 1843,
+    "utf8_devanagari_bytes": 27962,
+    "mahesvara6_bytes": 8095,
+    "reduction_vs_devanagari_pct": 71.05,
+    "junctions": 1418,
+    "many_to_one_junctions": 328
+  },
+  "ud_vedic": {
+    "total_sentences": 27182,
+    "valid_sentences": 25522,
+    "exact_roundtrips": 25522,
+    "tokens": 206440,
+    "hangul_pua_bugs_caught": 95,
+    "utf8_devanagari_bytes": 3117992,
+    "mahesvara6_bytes": 898392,
+    "reduction_vs_devanagari_pct": 71.19,
+    "junctions": 175406,
+    "many_to_one_junctions": 51536
+  }
+}

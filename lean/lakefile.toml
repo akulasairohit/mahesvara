@@ -1,0 +1,6 @@
+name = "panini_proofs"
+version = "0.1.0"
+defaultTargets = ["PaniniProofs"]
+
+[[lean_lib]]
+name = "PaniniProofs"

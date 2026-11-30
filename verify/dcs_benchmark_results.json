@@ -1,0 +1,23 @@
+{
+  "works": 271,
+  "chapter_files": 16051,
+  "annotated_words": 5801761,
+  "total_sentences": 770945,
+  "valid_sanskrit_sentences": 770070,
+  "exact_roundtrips": 770070,
+  "utf8_devanagari_bytes": 95756862,
+  "utf8_iast_bytes": 45943096,
+  "slp1_bytes": 35956397,
+  "mahesvara6_bytes": 27251894,
+  "reduction_vs_devanagari_pct": 71.54,
+  "reduction_vs_iast_pct": 40.68,
+  "reduction_vs_slp1_pct": 24.21,
+  "dcs_unsandhied_junctions": 5011930,
+  "dcs_ambiguous_junctions": 1204090,
+  "dcs_ambiguous_pct": 24.02,
+  "junction_kinds": {
+    "svara": 2806066,
+    "hal": 1365356,
+    "visarga": 840508
+  }
+}

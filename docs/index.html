@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Māheśvara-10/6 — Binary Phoneme Representation &amp; Combinational Boolean Sandhi Core</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #1e40af;
+      --accent-soft: #dbeafe;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 1.5rem 1.25rem;
+      border-bottom: 3px solid #2563eb;
+    }
+    .container { max-width: 1160px; margin: 0 auto; }
+    h1 { margin: 0 0 0.35rem 0; font-size: 1.45rem; font-weight: 700; letter-spacing: -0.01em; }
+    .subtitle { color: #cbd5e1; font-size: 0.94rem; margin: 0 0 0.75rem 0; }
+    .meta-links { display: flex; flex-wrap: wrap; gap: 0.6rem; font-size: 0.82rem; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      padding: 0.25rem 0.65rem; border-radius: 4px;
+      background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+      text-decoration: none; font-family: var(--mono);
+    }
+    .badge.ok { background: #14532d; border-color: #166534; color: #dcfce7; }
+    nav.tabs {
+      display: flex; gap: 0.5rem; margin: 1.2rem auto 0; border-bottom: 2px solid var(--border);
+      padding: 0 1.25rem; max-width: 1160px;
+    }
+    .tab-btn {
+      padding: 0.65rem 1.1rem; border: 1px solid transparent; border-bottom: none;
+      background: transparent; cursor: pointer; font-weight: 600; font-size: 0.92rem;
+      color: var(--muted); border-radius: 6px 6px 0 0;
+    }
+    .tab-btn.active {
+      background: var(--card); color: var(--accent);
+      border-color: var(--border); margin-bottom: -2px; border-bottom: 2px solid var(--card);
+    }
+    main { padding: 1.25rem; max-width: 1160px; margin: 0 auto 3rem; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+      padding: 1.15rem; margin-bottom: 1.15rem; box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+    }
+    h2 { margin: 0 0 0.65rem 0; font-size: 1.1rem; color: #0f172a; }
+    h3 { margin: 0.8rem 0 0.45rem 0; font-size: 0.96rem; color: #1e293b; }
+    .presets { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.75rem; }
+    button.chip {
+      background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 5px;
+      padding: 0.32rem 0.65rem; font-size: 0.82rem; cursor: pointer; color: #1e293b;
+    }
+    button.chip:hover, button.chip.sel { background: var(--accent-soft); border-color: #60a5fa; color: var(--accent); font-weight: 600; }
+    textarea, input[type="text"] {
+      width: 100%; padding: 0.65rem 0.75rem; border: 1px solid #94a3b8; border-radius: 6px;
+      font-size: 1.08rem; font-family: "Noto Sans Devanagari", var(--sans);
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.8rem; margin-top: 0.85rem; }
+    .stat {
+      border: 1px solid var(--border); border-radius: 6px; padding: 0.75rem; background: #f8fafc;
+    }
+    .stat .lbl { font-size: 0.76rem; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+    .stat .val { font-size: 1.32rem; font-weight: 700; font-family: var(--mono); margin-top: 0.2rem; color: #0f172a; }
+    .stat .sub { font-size: 0.78rem; color: var(--ok); font-weight: 600; margin-top: 0.15rem; }
+    .hex-box {
+      font-family: var(--mono); font-size: 0.82rem; background: #0f172a; color: #38bdf8;
+      padding: 0.75rem; border-radius: 6px; overflow-x: auto; word-break: break-all; line-height: 1.6;
+    }
+    .status-pill {
+      display: inline-block; padding: 0.2rem 0.6rem; border-radius: 4px; font-size: 0.8rem;
+      font-weight: 700; font-family: var(--mono); background: var(--ok-bg); color: var(--ok);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 0.45rem 0.6rem; text-align: left; }
+    th { background: #f1f5f9; font-weight: 700; color: #1e293b; }
+    td.mono { font-family: var(--mono); font-size: 0.8rem; }
+    tr.hl td { background: #dbeafe !important; font-weight: 600; }
+    tr.our-row td { background: #eff6ff; font-weight: 600; }
+    .wire-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 0.5rem; margin-top: 0.5rem; }
+    .wire {
+      font-family: var(--mono); font-size: 0.79rem; padding: 0.42rem 0.6rem;
+      border-radius: 5px; border: 1px solid #cbd5e1; background: #f8fafc; color: #64748b;
+    }
+    .wire.on { background: var(--ok-bg); border-color: #22c55e; color: #14532d; font-weight: 700; }
+    .wire.blocked { background: var(--warn-bg); border-color: #f59e0b; color: var(--warn); }
+    .skt { font-size: 1.12rem; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="container">
+    <h1>Māheśvara-10 / Māheśvara-6: Binary Phoneme Representation &amp; Combinational Boolean Sandhi Core</h1>
+    <p class="subtitle">
+      Zero-LUT 10-bit Phoneme Geometry (Pāṇini A 1.1.9, 1.1.69, 1.1.71) · Self-Framing 6-Bit Vedic/Classical Codec · Synthesizable Verilog RTL Sandhi
+    </p>
+    <div class="meta-links">
+      <span class="badge ok" title="Machine-checked mathematical proofs with zero unproven assumptions">Lean 4 Verified: 57 Core Theorems (0 sorry)</span>
+      <span class="badge ok" title="100.000% lossless round-trip across DCS, VedaWeb, UD_Sanskrit-UFAL &amp; UD_Sanskrit-Vedic">4 Gold Corpora Verified: DCS (770k) · VedaWeb (21k) · UD-UFAL &amp; UD-Vedic (25.7k) — 100.000%</span>
+      <span class="badge ok" title="Exhaustive SMT solver check across all 1,048,576 2-phoneme pairs">Z3 Exhaustive Check (1,048,576 pairs): 0 Conflicts</span>
+      <span class="badge" title="Synthesizable digital logic circuit gates">Digital Circuit (Verilog RTL): 3,737 Logic Gates</span>
+      <a class="badge" href="https://github.com/akulasairohit/mahesvara" target="_blank" rel="noopener">GitHub: akulasairohit/mahesvara ↗</a>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" id="btn-tab-codec" onclick="switchTab('codec', this)">1. Māheśvara-10/6 Live Codec</button>
+  <button class="tab-btn" id="btn-tab-sandhi" onclick="switchTab('sandhi', this)">2. Combinational Sandhi &amp; Apavāda Gate Inspector</button>
+  <button class="tab-btn" id="btn-tab-bench" onclick="switchTab('bench', this)">3. Head-to-Head Benchmarks &amp; 64-Slot Spec</button>
+</nav>
+
+<main>
+  <!-- 30-SECOND GUIDED WALKTHROUGH FOR BOTH VYAKARANA & CS REVIEWERS -->
+  <div class="card" style="background:#eff6ff;border-color:#93c5fd;padding:0.9rem 1.1rem;">
+    <div style="font-weight:700;font-size:0.93rem;color:#1e3a8a;margin-bottom:0.4rem;">
+      30-Second Guided Tour (For Both <em>Vyākaraṇa</em> Scholars &amp; Computer Scientists):
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0.65rem;font-size:0.83rem;color:#1e293b;">
+      <div>
+        <strong>1. Pāṇini A 1.1.71 (<em>Pratyāhāra</em> = Single Number Range):</strong><br/>
+        Because phonemes are numbered <code>0..41</code> directly from the 14 <em>Śivasūtras</em> (not dictionary <em>क-ख-ग</em> order), every class like <code>jaś [24..28]</code> or <code>ik [1..4]</code> is checked by bounded range comparisons—zero lookup tables.
+      </div>
+      <div>
+        <strong>2. Pāṇini A 1.1.9 / 1.1.69 (<em>Sāvarṇya</em>) &amp; 6-Bit Compression:</strong><br/>
+        Short <span class="skt">अ</span> and long <span class="skt">आ</span> share <code>base = 0</code>, and packing 4 symbols per 3 bytes shrinks accented <em>Ṛgveda</em> by <strong>70.9%</strong> and all <strong>770,070 DCS sentences (271 works)</strong> by <strong>71.5%</strong> (<code>95.76 MB → 27.25 MB</code>) with 100.000% exact recovery.
+      </div>
+      <div>
+        <strong>3. <em>Utsarga–Apavāda</em> &amp; <em>Tripādī</em> Gate Compilation:</strong><br/>
+        In Tab 2, watch exception rules (e.g. A 6.1.101 <em>dīrgha</em>) directly inhibit general rules (A 6.1.87 <em>guṇa</em>) via Boolean <code>raw ∧ ¬win</code> gates, while inspecting exact many-to-one sandhi collision fan-in.
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 1: LIVE CODEC ==================== -->
+  <section id="tab-codec" class="panel active">
+    <div class="card">
+      <h2>Live Self-Framing Māheśvara-6 Encoder/Decoder &amp; Māheśvara-10 Bus Inspector</h2>
+      <div class="presets">
+        <span style="font-size:0.82rem;color:var(--muted);align-self:center;margin-right:0.25rem;">Presets:</span>
+        <button class="chip" onclick="setCodecInput('अ॒ग्निमी॑ळे पु॒रोहि॑तं य॒ज्ञस्य॑ दे॒वमृ॒त्विजं॑ । होता॑रं रत्न॒धात॑मं ॥')">Ṛgveda 1.1.1 (Accented Svara)</button>
+        <button class="chip" onclick="setCodecInput('क॒था ग्रामं॒ न पृ॑च्छसि॒ न त्वा॒ भीरि॑व विंदती३ँ ॥')">Ṛgveda 10.146.1 (Pluta/Kampa + ँ)</button>
+        <button class="chip" onclick="setCodecInput('कर्मण्येवाधिकारस्ते मा फलेषु कदाचन । मा कर्मफलहेतुर्भूर्मा ते सङ्गोऽस्त्वकर्मणि ॥')">Bhagavad Gītā 2.47</button>
+        <button class="chip" onclick="setCodecInput('इको यणचि । एचोऽयवायावः । आद्गुणः । वृद्धिरेचि । अकः सवर्णे दीर्घः ॥')">Aṣṭādhyāyī 6.1.77–101</button>
+      </div>
+      <textarea id="codec-in" rows="2" oninput="runCodec()">अ॒ग्निमी॑ळे पु॒रोहि॑तं य॒ज्ञस्य॑ दे॒वमृ॒त्विजं॑ । होता॑रं रत्न॒धात॑मं ॥</textarea>
+
+      <div class="grid-4">
+        <div class="stat">
+          <div class="lbl">UTF-8 Byte Size</div>
+          <div class="val" id="st-utf8">—</div>
+          <div class="sub" style="color:var(--muted)">3 bytes / Devanāgarī char</div>
+        </div>
+        <div class="stat">
+          <div class="lbl">8-Bit ASCII (SLP1/WX Equiv.)</div>
+          <div class="val" id="st-slp1">—</div>
+          <div class="sub" style="color:var(--muted)">1 byte / symbol (unpacked)</div>
+        </div>
+        <div class="stat">
+          <div class="lbl">Māheśvara-6 Wire Size</div>
+          <div class="val" id="st-m6">—</div>
+          <div class="sub" id="st-m6-pct">—</div>
+        </div>
+        <div class="stat">
+          <div class="lbl">Transformer O(N²) Compute</div>
+          <div class="val" id="st-attn">—</div>
+          <div class="sub" id="st-seq">—</div>
+        </div>
+      </div>
+
+      <h3>Packed Māheśvara-6 Self-Framing Wire Stream (4 symbols → 3 bytes, EOF_PAD = 63):</h3>
+      <div class="hex-box" id="codec-hex"></div>
+      <div style="margin-top:0.65rem;display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+        <span class="status-pill" id="codec-rt-status">ROUND-TRIP VERIFIED</span>
+        <span style="font-size:0.86rem;color:var(--muted);">Zero-metadata <code>decompress(bytes)</code> output: <strong class="skt" id="codec-decoded" style="color:var(--text);"></strong></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Māheśvara-10 Hardware Register Stream (<code>[9]pad | [8]nasal | [7:6]len | [5:0]base</code>)</h2>
+      <p style="margin:0 0 0.6rem;font-size:0.85rem;color:var(--muted);">
+        Click any Pāṇinian <em>Pratyāhāra</em> (1.1.71) below to test the hardware 2-comparator interval check <code>(base &gt;= L) &amp;&amp; (base &lt;= R)</code> live across the register bus (zero lookup tables):
+      </p>
+      <div class="presets" id="prat-btns">
+        <button class="chip sel" onclick="setPrat('none', -1, -1, this)">None</button>
+        <button class="chip" onclick="setPrat('ac (Vowels)', 0, 8, this)">ac [0..8]</button>
+        <button class="chip" onclick="setPrat('ak (Simple Vowels)', 0, 4, this)">ak [0..4]</button>
+        <button class="chip" onclick="setPrat('ik (i/u/ṛ/ḷ)', 1, 4, this)">ik [1..4]</button>
+        <button class="chip" onclick="setPrat('ec (Diphthongs)', 5, 8, this)">ec [5..8]</button>
+        <button class="chip" onclick="setPrat('yaṇ (Semivowels)', 10, 13, this)">yaṇ [10..13]</button>
+        <button class="chip" onclick="setPrat('ñam (Nasals)', 14, 18, this)">ñam [14..18]</button>
+        <button class="chip" onclick="setPrat('jaś (Voiced Stops)', 24, 28, this)">jaś [24..28]</button>
+        <button class="chip" onclick="setPrat('khar (Unvoiced)', 29, 41, this)">khar [29..41]</button>
+        <button class="chip" onclick="setPrat('hal (Consonants)', 9, 41, this)">hal [9..41]</button>
+      </div>
+      <div style="overflow-x:auto;max-height:360px;overflow-y:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>Phoneme</th><th>10-Bit Binary</th><th>Word (Dec)</th>
+              <th>base [5:0]</th><th>len [7:6]</th><th>nasal [8]</th><th>padānta [9]</th><th>Māheśvara-6 Slot</th>
+            </tr>
+          </thead>
+          <tbody id="reg-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: BOOLEAN SANDHI & APAVADA INSPECTOR ==================== -->
+  <section id="tab-sandhi" class="panel">
+    <div class="card">
+      <h2>Combinational Gate Sandhi, <em>Utsarga–Apavāda</em> Inhibition &amp; Collision Fan-In Inspector</h2>
+      <p style="margin:0 0 0.7rem;font-size:0.86rem;color:var(--muted);">
+        Inspect how external <em>Svara</em> (A 6.1), <em>Tripādī</em> (A 8.2–8.4), and <em>Visarga</em> (A 8.3) sandhi evaluate in 1 combinational pass via Boolean <code>raw ∧ ¬win</code> inhibition, and observe exact many-to-one boundary collision fan-in across the finite phoneme domain.
+      </p>
+      <div class="presets">
+        <button class="chip" onclick="setSandhiPair('अ','अ')">अ + अ → आ (A 6.1.101)</button>
+        <button class="chip" onclick="setSandhiPair('अ','आ')">अ + आ → आ (A 6.1.101)</button>
+        <button class="chip" onclick="setSandhiPair('देव','इन्द्र')">देव + इन्द्र (A 6.1.87 Guṇa)</button>
+        <button class="chip" onclick="setSandhiPair('सदा','एव')">सदा + एव (A 6.1.88 Vṛddhi)</button>
+        <button class="chip" onclick="setSandhiPair('इति','आदि')">इति + आदि (A 6.1.77 Yaṇ)</button>
+        <button class="chip" onclick="setSandhiPair('ते','अत्र')">ते + अत्र (A 6.1.109 Pūrvarūpa)</button>
+        <button class="chip" onclick="setSandhiPair('वाक्','ईशः')">वाक् + ईशः (A 8.2.39 Jaśtva)</button>
+        <button class="chip" onclick="setSandhiPair('सत्','चित्')">सत् + चित् (A 8.4.40 Ścutva)</button>
+        <button class="chip" onclick="setSandhiPair('तत्','टीका')">तत् + टीका (A 8.4.41 Ṣṭutva)</button>
+        <button class="chip" onclick="setSandhiPair('पुरः','हितम्')">पुरः + हितम् (Visarga → ओ)</button>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label style="font-size:0.82rem;font-weight:600;color:var(--muted);">Left Pada (<code>padānta = 1</code> on final phoneme)</label>
+          <input type="text" id="s-left" value="देव" oninput="runSandhi()" />
+        </div>
+        <div>
+          <label style="font-size:0.82rem;font-weight:600;color:var(--muted);">Right Pada (<code>padānta = 0</code> on initial phoneme)</label>
+          <input type="text" id="s-right" value="इन्द्र" oninput="runSandhi()" />
+        </div>
+      </div>
+
+      <div class="grid-4" id="sandhi-summary"></div>
+
+      <h3>Digital Logic Circuit &amp; <em>Apavāda</em> Blocking Trace (<code>hw/panini_sandhi_core.v</code> · <code>hw/panini_tripadi_core.v</code> · <code>hw/panini_visarga_core.v</code>):</h3>
+      <p style="margin:0 0 0.45rem;font-size:0.8rem;color:var(--muted);">
+        <span style="color:var(--ok);font-weight:700;">■ Green (WIN):</span> Active rule producing output &nbsp;·&nbsp;
+        <span style="color:var(--warn);font-weight:700;">■ Amber (BLOCKED):</span> General <em>utsarga</em> rule matched, but suppressed by an <em>apavāda</em> exception switch &nbsp;·&nbsp;
+        <span>■ Grey (idle):</span> Condition not met.
+      </p>
+      <div class="wire-grid" id="wire-trace"></div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: BENCHMARKS & SPEC ==================== -->
+  <section id="tab-bench" class="panel">
+    <div class="card">
+      <h2>Table 1: Sanskrit Phoneme &amp; Character Encodings Head-to-Head</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Scheme</th><th>Unit / Ordering</th><th>Bits / Unit</th>
+              <th>Pratyāhāra Check (1.1.71)</th><th>1.1.69 Savarṇa Bitfield</th>
+              <th>Vedic Svara (॒ / ॑)</th><th>Accented Ṛgveda (10,562 mantras)</th><th>DCS Corpus (271 works · 770,070 sents)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>UTF-8 Devanāgarī</td><td>Glyphic Abugida</td><td class="mono">24 b</td>
+              <td>Decode + Lookup Table</td><td>No</td><td>Yes (3 B/mark)</td>
+              <td class="mono">3.02 MB (100%)</td><td class="mono">95.76 MB (100%)</td>
+            </tr>
+            <tr>
+              <td>UTF-8 IAST (DCS Native)</td><td>Roman Diacritic</td><td class="mono">8–24 b</td>
+              <td>Multi-Byte Lookup Table</td><td>No (<code>a≠ā</code>)</td><td>Diacritics</td>
+              <td class="mono">~1.45 MB</td><td class="mono">45.94 MB (-52.0%)</td>
+            </tr>
+            <tr>
+              <td>WX / SLP1 (Scharf &amp; Hyman 2011)</td><td>Phonemic (Latin ASCII)</td><td class="mono">8 b</td>
+              <td>Scattered ASCII LUT</td><td>No (<code>a≠A</code>)</td><td>ASCII modifiers</td>
+              <td class="mono">~1.22 MB</td><td class="mono">35.96 MB (-62.4%)</td>
+            </tr>
+            <tr>
+              <td>INRIA Zen (Huet 2005)</td><td>Phonemic (Varṇamālā 1..50)</td><td class="mono">64 b RAM</td>
+              <td>5-Island Varṇamālā Check</td><td>No (<code>a≠ā</code>)</td><td>Stripped</td>
+              <td class="mono">In-memory list</td><td class="mono">In-memory list</td>
+            </tr>
+            <tr class="our-row">
+              <td><strong>Māheśvara-10 / Māheśvara-6 (Ours)</strong></td>
+              <td><strong>14-Sūtra Matrix Order</strong></td><td class="mono"><strong>10b / 6b</strong></td>
+              <td><strong>2 Comparators <code>[L,R]</code> (0 LUT)</strong></td><td><strong>Yes (<code>L[5:0]==R[5:0]</code>)</strong></td>
+              <td><strong>Lossless (Slots 59–62)</strong></td>
+              <td class="mono"><strong>0.88 MB (-70.9%, 100% exact)</strong></td>
+              <td class="mono"><strong>27.25 MB (-71.5% Deva · -24.2% SLP1)</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Table 2: Architectural Comparison Across Sanskrit Phonology &amp; Morphology Systems</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>System</th><th>Substrate</th><th>Runtime Lexicon / Model Size</th>
+              <th>Rule Conflict Mechanism</th><th>Forward Throughput</th>
+              <th>Core Paradigm Parity (1,131 forms)</th><th>Formal Verification</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Sanskrit Heritage (Huet 2005)</td><td>OCaml Eilenberg FST</td><td class="mono">~21k stems (~800k forms)</td>
+              <td>Compiled transducer states</td><td class="mono">~10⁴ ops/s</td><td>Broad Classical</td><td>Coq generic engine (Razet 2008)</td>
+            </tr>
+            <tr>
+              <td>Saṃsādhanī (Kulkarni 2019)</td><td>Perl / C / Lex FST</td><td class="mono">Server DB + FSTs</td>
+              <td>Procedural / FST cascades</td><td class="mono">~10³ ops/s</td><td>Broad Classical</td><td>Empirical test suites</td>
+            </tr>
+            <tr>
+              <td>ByT5-Sanskrit (Nehrdich et al. 2024)</td><td>Byte Transformer (FP)</td><td class="mono">&gt;1,100 MB weights</td>
+              <td>Learned attention weights</td><td class="mono">~10² sent/s (GPU)</td><td>Implicit statistical</td><td>Empirical test split</td>
+            </tr>
+            <tr>
+              <td>Ambuda Vidyut v0.4.0 (Prasad 2024)</td><td>Compiled Rust</td><td class="mono">77.35 MB (Kosha+LM)</td>
+              <td>Imperative step conditions</td><td class="mono">107k/s · 51k morph/s</td><td class="mono">1,131 / 1,131 (Ref.)</td><td>CSV SHA-256 snapshots</td>
+            </tr>
+            <tr class="our-row">
+              <td><strong>Māheśvara Boolean Core</strong></td>
+              <td><strong>Verilog RTL + 10b Bus</strong></td>
+              <td class="mono"><strong>8.45 KB Root ROM</strong></td>
+              <td><strong>Boolean <code>raw ∧ ¬win</code> gates</strong></td>
+              <td class="mono"><strong>31.4M junc/s (Verilator RTL)</strong></td>
+              <td class="mono"><strong>1,131 / 1,131 (100.0%)</strong></td>
+              <td><strong>57 Lean 4 Theorems (0 sorry) + Z3</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin:0.6rem 0 0;font-size:0.8rem;color:var(--muted);">
+        <em>Scope note:</em> Comprehensive software suites such as <em>Vidyut</em>, <em>Saṃsādhanī</em>, and <em>ByT5-Sanskrit</em> remain broader on unannotated blind word segmentation and long-tail derivations (e.g., <em>luṅ</em> aorists, <em>yaṅ</em> intensives, <em>taddhitas</em>), whereas our Boolean core provides a compact, formally verified phoneme representation and hardware-synthesizable rule engine.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>Complete 64-Symbol <code>Māheśvara-6</code> Specification Table (<code>0..63</code>)</h2>
+      <div style="overflow-x:auto;max-height:340px;overflow-y:auto;">
+        <table>
+          <thead><tr><th>Slot (Dec)</th><th>6-Bit Binary</th><th>Symbol</th><th>Māheśvara-10 Mapping / Role</th></tr></thead>
+          <tbody id="spec64-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+// ============================================================================
+// BIT-EXACT MĀHEŚVARA-10 & MĀHEŚVARA-6 CODEC + BOOLEAN SANDHI
+// ============================================================================
+const BASE_CHARS = [
+  "अ","इ","उ","ऋ","ऌ","ए","ओ","ऐ","औ",
+  "ह","य","व","र","ल",
+  "ञ","म","ङ","ण","न",
+  "झ","भ","घ","ढ","ध",
+  "ज","ब","ग","ड","द",
+  "ख","फ","छ","ठ","थ","च","ट","त","क","प",
+  "श","ष","स"
+]; // indices 0..41
+
+const BASE_ANUSVARA = 43, BASE_VISARGA = 44, BASE_AVAGRAHA = 45, BASE_NULL = 46;
+const BASE_JIHVA = 47, BASE_UPADH = 48, BASE_VEDIC_LLA = 49;
+const HALANT = "्";
+
+const CHAR_TO_BASE = {};
+const BASE_TO_CHAR = {};
+BASE_CHARS.forEach((ch, idx) => { CHAR_TO_BASE[ch] = idx; BASE_TO_CHAR[idx] = ch; });
+[[BASE_ANUSVARA,"ं"],[BASE_VISARGA,"ः"],[BASE_AVAGRAHA,"ऽ"],[BASE_NULL,""],
+ [BASE_JIHVA,"ᳵ"],[BASE_UPADH,"ᳶ"],[BASE_VEDIC_LLA,"ळ"]].forEach(([b,c]) => {
+  BASE_TO_CHAR[b] = c; if (c) CHAR_TO_BASE[c] = b;
+});
+
+const IND_VOWELS = {
+  "अ":["अ",0],"आ":["अ",1],"इ":["इ",0],"ई":["इ",1],"उ":["उ",0],"ऊ":["उ",1],
+  "ऋ":["ऋ",0],"ॠ":["ऋ",1],"ऌ":["ऌ",0],"ए":["ए",1],"ऐ":["ऐ",1],"ओ":["ओ",1],"औ":["औ",1]
+};
+const MATRA_TO_V = {
+  "ा":["अ",1],"ि":["इ",0],"ी":["इ",1],"ु":["उ",0],"ू":["उ",1],
+  "ृ":["ऋ",0],"ॄ":["ऋ",1],"ॢ":["ऌ",0],"े":["ए",1],"ै":["ऐ",1],"ो":["ओ",1],"ौ":["औ",1]
+};
+const V_TO_IND = {}, V_TO_MATRA = {};
+Object.entries(IND_VOWELS).forEach(([k,[b,l]]) => { V_TO_IND[b+"_"+l] = k; });
+Object.entries(MATRA_TO_V).forEach(([k,[b,l]]) => { V_TO_MATRA[b+"_"+l] = k; });
+
+function pack10(base, len=0, nasal=0, pad=0) {
+  return (base & 63) | ((len & 3) << 6) | ((nasal & 1) << 8) | ((pad & 1) << 9);
+}
+function unpack10(w) {
+  return [w & 63, (w >> 6) & 3, (w >> 8) & 1, (w >> 9) & 1];
+}
+
+function encodeDevanagari(text, padantaLast=false) {
+  const words = [];
+  const chars = Array.from(text);
+  let i = 0;
+  while (i < chars.length) {
+    const ch = chars[i];
+    if (IND_VOWELS[ch]) {
+      const [bc, ln] = IND_VOWELS[ch];
+      words.push(pack10(CHAR_TO_BASE[bc], ln));
+      i += 1;
+    } else if (CHAR_TO_BASE[ch] !== undefined && ((CHAR_TO_BASE[ch] >= 9 && CHAR_TO_BASE[ch] <= 41) || CHAR_TO_BASE[ch] === BASE_VEDIC_LLA)) {
+      words.push(pack10(CHAR_TO_BASE[ch], 0));
+      const nxt = i + 1 < chars.length ? chars[i + 1] : "";
+      if (nxt === HALANT) { i += 2; }
+      else if (MATRA_TO_V[nxt]) {
+        const [bc, ln] = MATRA_TO_V[nxt];
+        words.push(pack10(CHAR_TO_BASE[bc], ln));
+        i += 2;
+      } else {
+        words.push(pack10(0, 0));
+        i += 1;
+      }
+    } else if ("ंःऽᳵᳶ".includes(ch)) {
+      words.push(pack10(CHAR_TO_BASE[ch], 0));
+      i += 1;
+    } else if (ch === "ँ") {
+      if (words.length) {
+        const [b,l,_,p] = unpack10(words[words.length - 1]);
+        words[words.length - 1] = pack10(b, l, 1, p);
+      }
+      i += 1;
+    } else if (ch === "३") {
+      if (words.length) {
+        const [b,_,n,p] = unpack10(words[words.length - 1]);
+        words[words.length - 1] = pack10(b, 2, n, p);
+      }
+      i += 1;
+    } else {
+      throw new Error("Unsupported char: " + ch);
+    }
+  }
+  if (padantaLast && words.length) {
+    const [b,l,n,_] = unpack10(words[words.length - 1]);
+    words[words.length - 1] = pack10(b, l, n, 1);
+  }
+  return words;
+}
+
+function decodeDevanagari(words) {
+  const out = [];
+  let i = 0;
+  while (i < words.length) {
+    const [base, len, nasal] = unpack10(words[i]);
+    if (base === BASE_NULL) { i += 1; continue; }
+    if (base <= 8) {
+      const bc = BASE_TO_CHAR[base];
+      const eff = (base >= 5 || len === 2) ? 1 : len;
+      let s = V_TO_IND[bc + "_" + eff];
+      if (len === 2) s += "३";
+      if (nasal) s += "ँ";
+      out.push(s); i += 1;
+    } else if ((base >= 9 && base <= 41) || base === BASE_VEDIC_LLA) {
+      const cons = BASE_TO_CHAR[base];
+      if (i + 1 < words.length) {
+        const [nb, nl, nn] = unpack10(words[i + 1]);
+        if (nb <= 8) {
+          const vc = BASE_TO_CHAR[nb];
+          const eff = (nb >= 5 || nl === 2) ? 1 : nl;
+          let s = (vc === "अ" && eff === 0) ? cons : (cons + V_TO_MATRA[vc + "_" + eff]);
+          if (nl === 2) s += "३";
+          if (nn) s += "ँ";
+          out.push(s); i += 2; continue;
+        }
+      }
+      out.push(cons + HALANT + (nasal ? "ँ" : "")); i += 1;
+    } else {
+      out.push((BASE_TO_CHAR[base] || "") + (nasal ? "ँ" : "")); i += 1;
+    }
+  }
+  return out.join("");
+}
+
+// Build exact 64-symbol Māheśvara-6 table (0..63) matching pingala_core.py
+const SYM_TO_ID = {}, ID_TO_SYM = [], SPEC_LABELS = [];
+for (let b = 0; b <= 41; b++) { SYM_TO_ID[b+"_0"] = ID_TO_SYM.length; SPEC_LABELS.push([BASE_TO_CHAR[b], `Base phoneme ${b} (hrasva/hal)`]); ID_TO_SYM.push([b,0]); }
+[[0,"आ"],[1,"ई"],[2,"ऊ"],[3,"ॠ"]].forEach(([b,lbl]) => { SYM_TO_ID[b+"_1"] = ID_TO_SYM.length; SPEC_LABELS.push([lbl, `Base vowel ${b} (dīrgha, len=1)`]); ID_TO_SYM.push([b,1]); });
+const SPECIALS = [
+  [BASE_ANUSVARA,"ं","Anusvāra (base 43)"],[BASE_VISARGA,"ः","Visarga (base 44)"],[BASE_AVAGRAHA,"ऽ","Avagraha (base 45)"],
+  [BASE_JIHVA,"ᳵ","Jihvāmūlīya (base 47)"],[BASE_UPADH,"ᳶ","Upadhmānīya (base 48)"],[BASE_VEDIC_LLA,"ळ","Vedic retroflex ळ (base 49)"],
+  [100,"SPACE","Word space (U+0020)"],[101,"।","Single daṇḍa (U+0964)"],[102,"॥","Double daṇḍa (U+0965)"],[103,"\\n","Newline (U+000A)"],
+  [104,"ँ","Anunāsika candrabindu (U+0901)"],[105,"PLUTA","Pluta 3-mātrā modifier"],[106,"VBREAK","Halant + vowel hiatus break"],
+  [107,"॒ (Anudātta)","Vedic Anudātta svara (U+0952)"],[108,"॑ (Svarita)","Vedic Svarita svara (U+0951)"],
+  [109,"१ (Kampa-1)","Vedic Hrasva Kampa (U+0967)"],[110,"३ (Kampa-3)","Vedic Dīrgha Kampa (U+0969)"],
+  [111,"EOF_PAD","Self-framing 6'b111111 terminator"]
+];
+SPECIALS.forEach(([code, disp, desc]) => { SYM_TO_ID[code+"_0"] = ID_TO_SYM.length; SPEC_LABELS.push([disp, desc]); ID_TO_SYM.push([code, 0]); });
+const EOF_PAD_ID = 63;
+
+function compressM6(text) {
+  const ids = [];
+  const regStream = [];
+  let buf = [];
+  const flush = () => {
+    if (!buf.length) return;
+    const ws = encodeDevanagari(buf.join(""));
+    ws.forEach(w => {
+      const [b, l, n] = unpack10(w);
+      const kl = (b <= 3 && (l === 1 || l === 2)) ? 1 : 0;
+      const sid = SYM_TO_ID[b + "_" + kl];
+      ids.push(sid);
+      regStream.push({ w, sid });
+      if (l === 2) ids.push(SYM_TO_ID["105_0"]);
+      if (n) ids.push(SYM_TO_ID["104_0"]);
+    });
+    buf = [];
+  };
+  for (const ch of Array.from(text)) {
+    if (ch === " ") { flush(); ids.push(SYM_TO_ID["100_0"]); }
+    else if (ch === "।") { flush(); ids.push(SYM_TO_ID["101_0"]); }
+    else if (ch === "॥") { flush(); ids.push(SYM_TO_ID["102_0"]); }
+    else if (ch === "\n") { flush(); ids.push(SYM_TO_ID["103_0"]); }
+    else if (ch === "\u0952") { flush(); ids.push(SYM_TO_ID["107_0"]); }
+    else if (ch === "\u0951") { flush(); ids.push(SYM_TO_ID["108_0"]); }
+    else if (ch === "१") { flush(); ids.push(SYM_TO_ID["109_0"]); }
+    else if (ch === "३") { flush(); ids.push(SYM_TO_ID["110_0"]); }
+    else if (ch === "ँ" && !buf.length) { ids.push(SYM_TO_ID["104_0"]); }
+    else {
+      if (IND_VOWELS[ch] && buf.length && buf[buf.length - 1] === HALANT) {
+        flush(); ids.push(SYM_TO_ID["106_0"]);
+      }
+      buf.push(ch);
+    }
+  }
+  flush();
+  const n = ids.length;
+  const out = new Uint8Array(Math.floor((n * 6 + 7) / 8));
+  let o = 0, i = 0, lim = n - (n % 4);
+  while (i < lim) {
+    const v = ((ids[i] & 63) << 18) | ((ids[i+1] & 63) << 12) | ((ids[i+2] & 63) << 6) | (ids[i+3] & 63);
+    out[o] = (v >> 16) & 255; out[o+1] = (v >> 8) & 255; out[o+2] = v & 255;
+    i += 4; o += 3;
+  }
+  const rem = n - lim;
+  if (rem === 1) out[o] = ((ids[i] & 63) << 2) | 3;
+  else if (rem === 2) { const v = ((ids[i] & 63) << 10) | ((ids[i+1] & 63) << 4) | 15; out[o] = (v >> 8) & 255; out[o+1] = v & 255; }
+  else if (rem === 3) { const v = ((ids[i] & 63) << 18) | ((ids[i+1] & 63) << 12) | ((ids[i+2] & 63) << 6) | EOF_PAD_ID; out[o] = (v >> 16) & 255; out[o+1] = (v >> 8) & 255; out[o+2] = v & 255; }
+  return { bytes: out, symCount: n, regStream };
+}
+
+function decompressM6(data) {
+  const nb = data.length;
+  let sc = 0;
+  if (nb === 0) sc = 0;
+  else if (nb % 3 === 1) sc = Math.floor(nb / 3) * 4 + 1;
+  else if (nb % 3 === 2) sc = Math.floor(nb / 3) * 4 + 2;
+  else sc = Math.floor(nb / 3) * 4 - ((data[nb - 1] & 63) === EOF_PAD_ID ? 1 : 0);
+
+  const ids = new Array(sc);
+  const fg = Math.floor(sc / 4);
+  let j = 0, i = 0;
+  for (let g = 0; g < fg; g++) {
+    const v = (data[j] << 16) | (data[j+1] << 8) | data[j+2];
+    ids[i] = (v >> 18) & 63; ids[i+1] = (v >> 12) & 63; ids[i+2] = (v >> 6) & 63; ids[i+3] = v & 63;
+    j += 3; i += 4;
+  }
+  const rem = sc - i;
+  if (rem === 1) ids[i] = (data[j] >> 2) & 63;
+  else if (rem === 2) { const v = (data[j] << 8) | data[j+1]; ids[i] = (v >> 10) & 63; ids[i+1] = (v >> 4) & 63; }
+  else if (rem === 3) { const v = (data[j] << 16) | (data[j+1] << 8) | data[j+2]; ids[i] = (v >> 18) & 63; ids[i+1] = (v >> 12) & 63; ids[i+2] = (v >> 6) & 63; }
+
+  const parts = [];
+  let wbuf = [];
+  const flushW = () => { if (wbuf.length) { parts.push(decodeDevanagari(wbuf)); wbuf = []; } };
+  for (const sid of ids) {
+    const [b, l] = ID_TO_SYM[sid];
+    if (b === 111) break;
+    else if (b === 100) { flushW(); parts.push(" "); }
+    else if (b === 101) { flushW(); parts.push("।"); }
+    else if (b === 102) { flushW(); parts.push("॥"); }
+    else if (b === 103) { flushW(); parts.push("\n"); }
+    else if (b === 107) { flushW(); parts.push("\u0952"); }
+    else if (b === 108) { flushW(); parts.push("\u0951"); }
+    else if (b === 109) { flushW(); parts.push("१"); }
+    else if (b === 110) { flushW(); parts.push("३"); }
+    else if (b === 106) { flushW(); }
+    else if (b === 105) { if (wbuf.length) { const [pb,_,pn,pp] = unpack10(wbuf[wbuf.length-1]); wbuf[wbuf.length-1] = pack10(pb,2,pn,pp); } }
+    else if (b === 104) { if (wbuf.length) { const [pb,pl,_,pp] = unpack10(wbuf[wbuf.length-1]); wbuf[wbuf.length-1] = pack10(pb,pl,1,pp); } else parts.push("ँ"); }
+    else { wbuf.push(pack10(b, (b >= 5 && b <= 8) ? 1 : l)); }
+  }
+  flushW();
+  return parts.join("");
+}
+
+// ============================================================================
+// BOOLEAN SANDHI CORES (SVARA 6.1 + TRIPADI 8.2-8.4 + VISARGA 8.3) & PREIMAGE TABLE
+// ============================================================================
+function evalSvaraPair(L, R) {
+  const [lb, ll, ln, lp] = unpack10(L);
+  const [rb, rl, rn, rp] = unpack10(R);
+  const raw101 = lb <= 4 && rb <= 4 && lb === rb;
+  const raw88  = lb === 0 && rb >= 5 && rb <= 8;
+  const raw87  = lb === 0 && rb <= 8;
+  const raw77  = lb >= 1 && lb <= 4 && rb <= 8;
+  const raw109 = (lb === 5 || lb === 6) && lp === 1 && rb === 0 && rl === 0;
+  const raw78  = lb >= 5 && lb <= 8 && rb <= 8;
+
+  const win101 = raw101;
+  const win88  = raw88;
+  const win87  = raw87 && !win101 && !win88;
+  const win77  = raw77 && !win101;
+  const win109 = raw109;
+  const win78  = raw78 && !win109;
+
+  let out = [L, R], rule = "PASS-THROUGH";
+  if (win101) { out = [pack10(lb, 1, 0, rp)]; rule = "6.1.101 akaḥ savarṇe dīrghaḥ"; }
+  else if (win88) { out = [pack10((rb === 6 || rb === 8) ? 8 : 7, 1)]; rule = "6.1.88 vṛddhir eci"; }
+  else if (win87) {
+    rule = "6.1.87 ād guṇaḥ";
+    if (rb === 3) out = [pack10(0,0), pack10(12,0)];
+    else if (rb === 4) out = [pack10(0,0), pack10(13,0)];
+    else out = [pack10(rb === 2 ? 6 : 5, 1)];
+  } else if (win77) {
+    rule = "6.1.77 iko yaṇ aci";
+    const ym = {1:10, 2:11, 3:12, 4:13};
+    out = [pack10(ym[lb], 0), R];
+  } else if (win109) {
+    rule = "6.1.109 eṅaḥ padāntād ati";
+    out = [pack10(lb, ll, ln, 0), pack10(BASE_AVAGRAHA, 0)];
+  } else if (win78) {
+    rule = "6.1.78 eco 'yavāyāvaḥ";
+    out = [pack10(0, (lb === 7 || lb === 8) ? 1 : 0), pack10((lb === 6 || lb === 8) ? 11 : 10, 0), R];
+  }
+  return { out, rule, raw: {raw101,raw88,raw87,raw77,raw109,raw78}, win: {win101,win88,win87,win77,win109,win78} };
+}
+
+function evalTripadiPair(L, R) {
+  let [b, ll, ln, lp] = unpack10(L);
+  const [rb] = unpack10(R);
+  let f39=false, f40=false, f41=false, f55=false;
+  if (lp === 1) {
+    if ([37,29,26,21].includes(b)) { b = 26; f39 = true; }
+    else if ([34,31,24,19].includes(b)) { b = 24; f39 = true; }
+    else if ([35,32,27,22].includes(b)) { b = 27; f39 = true; }
+    else if ([36,33,28,23].includes(b)) { b = 28; f39 = true; }
+    else if ([38,30,25,20].includes(b)) { b = 25; f39 = true; }
+  }
+  if ([39,34,31,24,19,14].includes(rb)) {
+    const m40 = {41:39, 36:34, 33:31, 28:24, 23:19, 18:14};
+    if (m40[b] !== undefined) { b = m40[b]; f40 = true; }
+  }
+  if ([40,35,32,27,22,17].includes(rb)) {
+    const m41 = {41:40, 36:35, 33:32, 28:27, 23:22, 18:17};
+    if (m41[b] !== undefined) { b = m41[b]; f41 = true; }
+  }
+  if (rb >= 29 && rb <= 41) {
+    if ([37,29,26,21].includes(b)) { b = 37; f55 = true; }
+    else if ([34,31,24,19].includes(b)) { b = 34; f55 = true; }
+    else if ([35,32,27,22].includes(b)) { b = 35; f55 = true; }
+    else if ([36,33,28,23].includes(b)) { b = 36; f55 = true; }
+    else if ([38,30,25,20].includes(b)) { b = 38; f55 = true; }
+  }
+  const stages = [];
+  if (f39) stages.push("8.2.39 Jaśtva");
+  if (f40) stages.push("8.4.40 Ścutva");
+  if (f41) stages.push("8.4.41 Ṣṭutva");
+  if (f55) stages.push("8.4.55 Cartva");
+  return { out: [pack10(b, ll, ln, lp), R], rule: stages.length ? stages.join(" → ") : "PASS-THROUGH", fires: {f39,f40,f41,f55} };
+}
+
+function evalVisargaTriple(P, V, R) {
+  const [pb, plen] = unpack10(P);
+  const [vb] = unpack10(V);
+  const [rb, rlen] = unpack10(R);
+  const isVis = vb === BASE_VISARGA;
+  const pIsV = pb <= 8;
+  const rInAc = rb <= 8;
+  const rInHas = rb >= 9 && rb <= 28;
+  const w1 = isVis && pb === 0 && plen === 0 && rb === 0 && rlen === 0;
+  const w2 = isVis && pb === 0 && plen === 0 && rInHas;
+  const w3 = isVis && pb === 0 && plen === 1 && (rInAc || rInHas);
+  const w4 = isVis && pIsV && pb !== 0 && (rInAc || rInHas);
+  const w5 = isVis && pIsV && (rb === 34 || rb === 31);
+  const w6 = isVis && pIsV && (rb === 35 || rb === 32);
+  const w7 = isVis && pIsV && (rb === 36 || rb === 33);
+  let out = [P, V, R], rule = "PASS-THROUGH (kharavasānayor visarjanīyaḥ)";
+  if (w1) { out = [pack10(6,1), pack10(BASE_AVAGRAHA,0)]; rule = "6.1.113 ato ror aplutād aplute + 6.1.109"; }
+  else if (w2) { out = [pack10(6,1), R]; rule = "6.1.114 haśi ca (aḥ → o)"; }
+  else if (w3) { out = [P, R]; rule = "8.3.17 bhobhagoaghoapūrvasya yo 'śi + lopa"; }
+  else if (w4) { out = [P, pack10(12,0), R]; rule = "8.2.66 sasajuṣo ruḥ (ḥ → r)"; }
+  else if (w5) { out = [P, pack10(39,0), R]; rule = "8.3.34 + 8.4.40 (ḥ → ś)"; }
+  else if (w6) { out = [P, pack10(40,0), R]; rule = "8.3.34 + 8.4.41 (ḥ → ṣ)"; }
+  else if (w7) { out = [P, pack10(41,0), R]; rule = "8.3.34 visarjanīyasya saḥ"; }
+  return { out, rule, wins: {w1,w2,w3,w4,w5,w6,w7} };
+}
+
+// Build exact finite-domain preimage equivalence classes on startup (22,748 pairs)
+const REV_TABLES = (() => {
+  const leftDom = [], rightDom = [];
+  const add = (b, l, n) => { leftDom.push(pack10(b,l,n,1)); rightDom.push(pack10(b,l,n,0)); };
+  for (let b = 0; b <= 8; b++) for (const l of [0,1,2]) for (const n of [0,1]) add(b,l,n);
+  for (let b = 9; b <= 42; b++) add(b,0,0);
+  add(BASE_VEDIC_LLA,0,0);
+  for (const b of [BASE_ANUSVARA, BASE_VISARGA, BASE_AVAGRAHA, BASE_JIHVA, BASE_UPADH]) add(b,0,0);
+  const vowelLeft = rightDom.filter(w => unpack10(w)[0] <= 8);
+  const visWord = pack10(BASE_VISARGA, 0, 0, 1);
+
+  const buildTbl = (ld, rd, fn) => {
+    const groups = new Map(), rank = new Map();
+    for (const L of ld) for (const R of rd) {
+      const out = fn(L, R);
+      const key = out.join(",");
+      if (!groups.has(key)) groups.set(key, []);
+      const arr = groups.get(key);
+      rank.set(L + "_" + R, { key, idx: arr.length, out });
+      arr.push([L, R]);
+    }
+    return { groups, rank, visWord };
+  };
+  return {
+    svara: buildTbl(leftDom, rightDom, (L, R) => evalSvaraPair(L, R).out),
+    hal:   buildTbl(leftDom, rightDom, (L, R) => evalTripadiPair(L, R).out),
+    vis:   buildTbl(vowelLeft, rightDom, (P, R) => evalVisargaTriple(P, visWord, R).out),
+  };
+})();
+
+// ============================================================================
+// UI CONTROLLERS
+// ============================================================================
+let activePrat = { name: "none", low: -1, high: -1 };
+
+function switchTab(id, btn) {
+  document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById("tab-" + id).classList.add("active");
+  btn.classList.add("active");
+}
+
+function setCodecInput(txt) {
+  document.getElementById("codec-in").value = txt;
+  runCodec();
+}
+
+function setPrat(name, low, high, btn) {
+  activePrat = { name, low, high };
+  document.querySelectorAll("#prat-btns .chip").forEach(b => b.classList.remove("sel"));
+  btn.classList.add("sel");
+  runCodec();
+}
+
+function runCodec() {
+  const txt = document.getElementById("codec-in").value;
+  const statusEl = document.getElementById("codec-rt-status");
+  try {
+    const { bytes, symCount, regStream } = compressM6(txt);
+    const restored = decompressM6(bytes);
+    const utf8Bytes = new TextEncoder().encode(txt).length;
+    const m6Bytes = bytes.length;
+    const pct = utf8Bytes ? ((1 - m6Bytes / utf8Bytes) * 100).toFixed(1) : "0.0";
+    const seqRatio = symCount ? (utf8Bytes / symCount).toFixed(2) : "1.00";
+    const attnFactor = symCount ? Math.pow(utf8Bytes / symCount, 2).toFixed(1) : "1.0";
+
+    document.getElementById("st-utf8").textContent = `${utf8Bytes} B`;
+    document.getElementById("st-slp1").textContent = `${symCount} B`;
+    document.getElementById("st-m6").textContent = `${m6Bytes} B`;
+    document.getElementById("st-m6-pct").textContent = `-${pct}% vs UTF-8 · -${symCount ? ((1 - m6Bytes/symCount)*100).toFixed(0) : 0}% vs SLP1`;
+    document.getElementById("st-attn").textContent = `${attnFactor}× less`;
+    document.getElementById("st-seq").textContent = `${symCount} tokens vs ${utf8Bytes} UTF-8 bytes (${seqRatio}× shorter)`;
+
+    document.getElementById("codec-hex").textContent =
+      Array.from(bytes).map(b => b.toString(16).padStart(2, "0")).join(" ") || "(empty)";
+    document.getElementById("codec-decoded").textContent = restored;
+    const ok = restored === txt;
+    statusEl.textContent = ok ? "SELF-FRAMING ROUND-TRIP: 100% EXACT" : "MISMATCH";
+    statusEl.style.background = ok ? "var(--ok-bg)" : "var(--warn-bg)";
+
+    const tbody = document.getElementById("reg-tbody");
+    tbody.innerHTML = regStream.map(({ w, sid }, idx) => {
+      const [b, l, n, p] = unpack10(w);
+      const inPrat = activePrat.low >= 0 && b >= activePrat.low && b <= activePrat.high;
+      const disp = SPEC_LABELS[sid] ? SPEC_LABELS[sid][0] : (BASE_TO_CHAR[b] || b);
+      const lenLbl = b <= 8 ? ["0 (hrasva)","1 (dīrgha)","2 (pluta)"][l] : "0";
+      return `<tr class="${inPrat ? 'hl' : ''}">
+        <td class="mono">${idx}</td>
+        <td class="skt"><strong>${disp}</strong></td>
+        <td class="mono">${w.toString(2).padStart(10, "0")}</td>
+        <td class="mono">${w}</td>
+        <td class="mono">${b}</td>
+        <td class="mono">${lenLbl}</td>
+        <td class="mono">${n}</td>
+        <td class="mono">${p}</td>
+        <td class="mono">${sid} (0b${sid.toString(2).padStart(6,"0")})</td>
+      </tr>`;
+    }).join("");
+  } catch (err) {
+    statusEl.textContent = err.message;
+    statusEl.style.background = "var(--warn-bg)";
+  }
+}
+
+function setSandhiPair(l, r) {
+  document.getElementById("s-left").value = l;
+  document.getElementById("s-right").value = r;
+  runSandhi();
+}
+
+function runSandhi() {
+  const aTxt = document.getElementById("s-left").value.trim();
+  const bTxt = document.getElementById("s-right").value.trim();
+  const sumEl = document.getElementById("sandhi-summary");
+  const wireEl = document.getElementById("wire-trace");
+  try {
+    const w1 = encodeDevanagari(aTxt, true);
+    const w2 = encodeDevanagari(bTxt, false);
+    if (!w1.length || !w2.length) return;
+    const L = w1[w1.length - 1], R = w2[0];
+    const [lb] = unpack10(L);
+
+    let kind = "svara", tbl = REV_TABLES.svara, pos = w1.length - 1, keyPair = L + "_" + R;
+    let body = [], ruleStr = "", wires = [];
+
+    if (lb === BASE_VISARGA && w1.length >= 2) {
+      kind = "vis"; tbl = REV_TABLES.vis; pos = w1.length - 2;
+      const P = w1[w1.length - 2];
+      keyPair = P + "_" + R;
+      const vr = evalVisargaTriple(P, L, R);
+      ruleStr = vr.rule;
+      body = [...w1.slice(0, -2), ...vr.out, ...w2.slice(1)];
+      Object.entries(vr.wins).forEach(([k, v]) => wires.push({ name: `vis_${k}`, state: v ? "on" : "off" }));
+    } else if (lb <= 8) {
+      const sr = evalSvaraPair(L, R);
+      ruleStr = sr.rule;
+      body = [...w1.slice(0, -1), ...sr.out, ...w2.slice(1)];
+      const names = [["101","6.1.101 Dīrgha"],["88","6.1.88 Vṛddhi"],["87","6.1.87 Guṇa"],["77","6.1.77 Yaṇ"],["109","6.1.109 Pūrvarūpa"],["78","6.1.78 Ayādi"]];
+      names.forEach(([id, lbl]) => {
+        const rw = sr.raw["raw"+id], wn = sr.win["win"+id];
+        wires.push({ name: wn ? `WIN ${lbl}` : (rw ? `BLOCKED ${lbl} (Apavāda)` : `idle ${lbl}`), state: wn ? "on" : (rw ? "blocked" : "off") });
+      });
+    } else {
+      kind = "hal"; tbl = REV_TABLES.hal;
+      const hr = evalTripadiPair(L, R);
+      ruleStr = hr.rule;
+      body = [...w1.slice(0, -1), ...hr.out, ...w2.slice(1)];
+      [["f39","Stage 1: 8.2.39 Jaśtva"],["f40","Stage 2: 8.4.40 Ścutva"],["f41","Stage 3: 8.4.41 Ṣṭutva"],["f55","Stage 4: 8.4.55 Cartva"]].forEach(([k, lbl]) => {
+        wires.push({ name: lbl, state: hr.fires[k] ? "on" : "off" });
+      });
+    }
+
+    const entry = tbl.rank.get(keyPair);
+    const classArr = entry ? tbl.groups.get(entry.key) : [[L, R]];
+    const histRank = entry ? entry.idx : 0;
+    const classSize = classArr.length;
+    const histBits = classSize > 1 ? Math.ceil(Math.log2(classSize)) : 0;
+
+    const surfaceDeva = decodeDevanagari(body);
+    const sampleCollisions = classArr.slice(0, 5).map(([cL, cR]) => {
+      const lStr = kind === "vis" ? decodeDevanagari([cL, tbl.visWord]) : decodeDevanagari([cL]);
+      const rStr = decodeDevanagari([cR]);
+      return `${lStr}+${rStr}`;
+    }).join(", ") + (classSize > 5 ? ` (+${classSize - 5} more)` : "");
+    const gateLabel = kind === "svara" ? "1,746 gates (panini_sandhi_core.v)" : (kind === "hal" ? "1,991 gates (panini_tripadi_core.v)" : "Combinational RTL (panini_visarga_core.v)");
+
+    sumEl.innerHTML = `
+      <div class="stat"><div class="lbl">Surface Saṃhitā Output</div><div class="val skt">${surfaceDeva}</div><div class="sub">${ruleStr}</div></div>
+      <div class="stat"><div class="lbl">Boundary Word Pair (10-bit)</div><div class="val">${L} , ${R}</div><div class="sub">bL=${unpack10(L)[0]} · bR=${unpack10(R)[0]}</div></div>
+      <div class="stat"><div class="lbl">Hardware Circuit Stage</div><div class="val">1 Cycle</div><div class="sub">${gateLabel}</div></div>
+      <div class="stat"><div class="lbl">Many-to-One Fan-In (${classSize} pair${classSize>1?'s':''})</div><div class="val" style="font-size:0.98rem">${sampleCollisions}</div><div class="sub">${histBits} bits of boundary entropy</div></div>
+    `;
+    wireEl.innerHTML = wires.map(w => `<div class="wire ${w.state}">${w.name}</div>`).join("");
+  } catch (err) {
+    sumEl.innerHTML = `<div class="stat"><div class="lbl">Input Notice</div><div class="val" style="font-size:0.95rem">${err.message}</div></div>`;
+  }
+}
+
+// Render 64-slot spec table on startup
+document.getElementById("spec64-tbody").innerHTML = SPEC_LABELS.map(([sym, desc], id) => `
+  <tr>
+    <td class="mono">${id}</td>
+    <td class="mono">0b${id.toString(2).padStart(6, "0")}</td>
+    <td class="skt"><strong>${sym}</strong></td>
+    <td>${desc}</td>
+  </tr>
+`).join("");
+
+runCodec();
+runSandhi();
+</script>
+</body>
+</html>

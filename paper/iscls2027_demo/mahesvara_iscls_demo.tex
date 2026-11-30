@@ -1,0 +1,87 @@
+\documentclass[11pt,a4paper]{article}
+\special{papersize=210mm,297mm}
+\usepackage{scl}
+\usepackage{url}
+\usepackage{latexsym}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{fontspec}
+
+\setmainfont{Times New Roman}
+\newfontfamily\skt[Path=./fonts/,Script=Devanagari,BoldFont=Sanskrit2020U.otf,BoldFeatures={FakeBold=1.8}]{Sanskrit2020U.otf}
+\pagestyle{empty}
+
+\title{M\={a}he\'{s}vara-10/6: A Formally Verified Binary Phoneme Representation\\and Combinational Boolean Sandhi Core for Sanskrit}
+
+\author{Sai Rohit Chakrapani Akula \\
+  Ruhrpott Automation Private Ltd, Chennai, India \\
+  {\tt rohit@ruhrpott.ai}}
+
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+
+\begin{abstract}
+Computational Sanskrit pipelines typically represent text either as multi-byte UTF-8 abugida strings or as 8-bit ASCII transliterations (\texttt{SLP1}, \texttt{WX}), requiring lookup tables for sound-class (\emph{praty\={a}h\={a}ra}) tests and giving short and long vowels unrelated codes (\texttt{a}\,$\neq$\,\texttt{A}). We present \textbf{M\={a}he\'{s}vara-10/6},\footnote{Interactive web interface: \url{https://akulasairohit.github.io/mahesvara/}\\\hspace*{1.8em}Source code, Verilog RTL \& Lean~4 proofs: \url{https://github.com/akulasairohit/mahesvara}} a compact binary phoneme representation and verified combinational sandhi core grounded in P\={a}\d{n}ini's 14~\emph{\'{S}ivas\={u}tras}. \textbf{M\={a}he\'{s}vara-10} encodes each phoneme in a 10-bit word in \emph{\'{S}ivas\={u}tra} order with separate length/nasality bits (so {\skt अ} and {\skt आ} share one base ID), turning every \emph{praty\={a}h\={a}ra} test into a 6-bit range check with zero lookup tables. Its wire codec, \textbf{M\={a}he\'{s}vara-6}, packs 64 symbols---including Vedic \emph{svara} accents---at 4 symbols per 3 bytes with 100.000\% lossless recovery, shrinking byte size by \textbf{70.9\%} across 21,124 accented \emph{\d{R}gveda} texts ($3.17\!\to\!0.92$\,MB in \emph{Sa\d{m}hit\={a}}) and \textbf{71.5\%} across 770,070 \emph{DCS} sentences ($95.76\!\to\!27.25$\,MB; \textbf{24.2\% smaller} than \texttt{SLP1}). External vowel and \emph{Trip\={a}d\={\i}} sandhi compile into 3,737 Boolean gates (31.4M junctions/s), verified by 57 Lean~4 theorems and $2^{20}$ Z3 checks.
+\end{abstract}
+
+\section{Introduction and Formal Representation}
+Representation choices strongly affect grammatical processing and neural tokenization in Sanskrit~\cite{scharf2011encoding,nehrdich2024byt5,jagadeeshan2026pingala}. While \texttt{WX}~\cite{bharati1995nlp} and \texttt{SLP1}~\cite{scharf2011encoding} avoid abugida splitting, ASCII codes scatter P\={a}\d{n}inian classes across non-contiguous bytes, whereas \texttt{Zen}'s~\cite{huet2005functional} \texttt{1..50} integers use \emph{var\d{n}am\={a}l\={a}} order where voicing and aspiration alternate. Building on Petersen~\shortcite{petersen2004sivasutras}, we align binary indices with the 14~\emph{\'{S}ivas\={u}tras} and factor prosodic bits, enabling direct Boolean sandhi compilation alongside finite-state transducer (FST) and neural pipelines \cite{huet2005functional,kulkarni2019sanskrit,sandhan2023sanskritshala,prasad2024vidyut,dave2026compound}.
+
+\textbf{M\={a}he\'{s}vara-10 \& M\={a}he\'{s}vara-6.} Parsing the 14~\emph{\'{S}ivas\={u}tras} yields 42 bases (\texttt{0..41}: \emph{ac} \texttt{0..8}, \emph{ha} \texttt{9}, \emph{ya\d{n}} \texttt{10..13}, \emph{\~{n}am} \texttt{14..18}, \emph{jha\d{s}} \texttt{19..23}, \emph{ja\'{s}} \texttt{24..28}, \emph{khar} \texttt{29..41}, mapping duplicate {\skt ह} at \texttt{42} to~\texttt{9}) plus \emph{ayogav\={a}has}, \emph{avagraha}, \texttt{NULL}, and Vedic {\skt ळ} (\texttt{43..49}) in \texttt{[pad\={a}nta:1\,|\,\allowbreak nasal:1\,|\,\allowbreak len:2\,|\,\allowbreak base:6]}. Under \emph{A\d{s}\d{t}\={a}dhy\={a}y\={\i}} (\emph{A})~1.1.9 (\emph{tuly\={a}syaprayatna\d{m} savar\d{n}am}, homogeneity) and \emph{A}~1.1.69 (\emph{a\d{n}udit savar\d{n}asya}, a short vowel denotes its length family), {\skt अ} and {\skt आ} share $\texttt{base}\!=\!0$, so homogeneity across simple vowels \emph{ak} (\texttt{0..4}; aside from K\={a}ty\={a}yana's \emph{\d{r}--\d{l} v\={a}rttika}) becomes $\texttt{b}_L\!=\!\texttt{b}_R$. By \emph{A}~1.1.71 (\emph{\={a}dir antyena sahet\={a}}, start sound to end marker), any \emph{praty\={a}h\={a}ra} compiles to $(\texttt{b}\ge L)\wedge(\texttt{b}\le R)$ (plus $\texttt{b}\!=\!9$ for \emph{l}-final spans like \emph{jhal}). \textbf{M\={a}he\'{s}vara-6} maps the 42 bases, 4 long vowels, 6 \emph{ayogav\={a}ha}/{\skt ऽ}/{\skt ळ} codes, 7 structural markers, 4 Vedic \emph{svara/kampa} marks ({\skt अ॒, इ॑, १, ३} in \texttt{59..62}), and self-framing \texttt{EOF\_PAD\,=\,63} into 64 slots ($4\text{ symbols}\!\leftrightarrow\!3\text{ bytes}$).
+
+\textbf{Boolean Rule Compilation \& Verification.} While all 3,983 s\={u}tras carry 13-bit addresses for rule-trace provenance, our digital-circuit (Verilog RTL) core compiles a well-defined phonological and inflectional subset: Stage~1 external \emph{Svara-sandhi} (\emph{A}~6.1.77, 78, 87, 88, 101, 109; 1,746 2-input logic gates) resolves \emph{utsarga--apav\={a}da} precedence via combinational inhibition ($\texttt{win}_{87} = \texttt{raw}_{87} \wedge \neg\texttt{win}_{101} \wedge \neg\texttt{win}_{88}$); Stage~2 \emph{Trip\={a}d\={\i}} (\emph{A}~8.2.39\,$\to$\,8.4.40\,$\to$\,8.4.41\,$\to$\,8.4.55; 1,991 gates) enforces \emph{A}~8.2.1 (\emph{p\={u}rvatr\={a}siddham}) feed-forward ordering alongside \emph{Visarga} (\emph{A}~6.1.113--114, 8.2.66, 8.3.15--34), \emph{\d{S}atva}/\emph{\d{N}atva} (\emph{A}~8.3.59, 8.4.1--2), an 8.45\,KB \emph{Dh\={a}tup\={a}\d{t}ha} root table, and 1,131 core paradigms. Across 15 Lean~4 proof modules, 57 machine-checked theorems (\texttt{0 sorry}) prove codec bijection, \emph{apav\={a}da} dominance, stage idempotence, and 1-step termination, backed by exhaustive $2^{20}$ Z3 solver checks ($0$ conflicts).
+
+\begin{table}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llllllrr@{}}
+\toprule
+\textbf{Representation} & \textbf{Ordering / Unit} & \textbf{Bits} & \textbf{Praty\={a}h\={a}ra Class Test} & \textbf{Same-Vowel ID ({\skt अ}\,=\,{\skt आ})} & \textbf{Vedic Svara} & \textbf{\d{R}gveda Sa\d{m}hit\={a}} & \textbf{DCS Size (770k sents)} \\
+\midrule
+UTF-8 Devan\={a}gar\={\i} & Glyphic abugida & 24\,b & Decode + lookup table & No & 3\,B / mark & 3.17\,MB (baseline) & 95.76\,MB (baseline) \\
+UTF-8 IAST~\cite{hellwig2010dcs} & Roman diacritic & 8--24\,b & Multi-byte lookup & No (\texttt{a}\,$\neq$\,\texttt{\={a}}) & Diacritics & 1.69\,MB (46.5\% smaller) & 45.94\,MB (52.0\% smaller) \\
+\texttt{WX} / \texttt{SLP1}~\cite{scharf2011encoding} & ASCII phonemic & 8\,b & Scattered lookup table & No (\texttt{a}\,$\neq$\,\texttt{A}) & ASCII mod. & 1.23\,MB (61.1\% smaller) & 35.96\,MB (62.4\% smaller) \\
+INRIA \texttt{Zen}~\cite{huet2005functional} & \emph{Var\d{n}am\={a}l\={a}} \texttt{1..50} & OCaml \texttt{int} & Stride-5 lookup & No (\texttt{a}\,$\neq$\,\texttt{\={a}}) & Unmodelled & In-memory list & In-memory list \\
+\textbf{M\={a}he\'{s}vara-10 / -6} & \textbf{14-\'{S}ivas\={u}tra order} & \textbf{10b / 6b} & \textbf{Range check (0 tables)} & \textbf{Yes ($\texttt{b}_L\!=\!\texttt{b}_R$)} & \textbf{Slots 59--62} & \textbf{0.92\,MB (70.9\% smaller)} & \textbf{27.25\,MB (71.5\% smaller)} \\
+\bottomrule
+\end{tabular}}
+\vspace{-5pt}
+\caption{Phonemic encoding comparison ($1\,\text{MB}=10^6\,\text{B}$): 100.000\% self-framing lossless recovery across 21,124 accented \emph{\d{R}gveda} texts and 770,070 valid \emph{DCS} sentences (25.3\% and 24.2\% smaller than 8-bit \texttt{SLP1}, respectively).}
+\label{tab:encoding}
+\vspace{-5pt}
+\end{table}
+
+\begin{table}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lllllll@{}}
+\toprule
+\textbf{System} & \textbf{Substrate} & \textbf{Runtime Data} & \textbf{Rule Conflict Mechanism} & \textbf{Throughput} & \textbf{Core Morph.\ (1,131)} & \textbf{Formal Verification} \\
+\midrule
+Heritage~\cite{huet2005functional} & OCaml FST & 21k-stem lexicon & Compiled transducer states & $\sim 10^4$ ops/s & Broad Classical & Coq FST~\cite{razet2008eilenberg} \\
+Sa\d{m}s\={a}dhan\={\i}~\cite{kulkarni2019sanskrit} & C / Perl FST & Lexical DB + FSTs & Procedural / FST cascades & $\sim 10^3$ ops/s & Broad Classical & Empirical test suites \\
+ByT5-Sanskrit~\cite{nehrdich2024byt5} & Byte Seq2Seq & $>1.1$\,GB weights & Learned attention weights & $\sim 10^2$ sent/s & Statistical & Empirical test split \\
+Vidyut v0.4~\cite{prasad2024vidyut} & Rust engine & 77.35\,MB Kosha+LM & Imperative step conditions & 107k/s $\cdot$ 51k morph/s & 1,131 / 1,131 (Ref.) & CSV SHA-256 hashes \\
+\textbf{M\={a}he\'{s}vara Core} & \textbf{Verilog RTL} & \textbf{8.45\,KB root ROM} & \textbf{Boolean $\texttt{raw}_u \wedge \neg\texttt{win}_v$ gates} & \textbf{31.4M junc/s (RTL)} & \textbf{1,131 / 1,131 (100\%)} & \textbf{57 Lean~4 + Z3} \\
+\bottomrule
+\end{tabular}}
+\vspace{-5pt}
+\caption{Architectural comparison across Sanskrit systems. Core paradigm parity against \emph{Vidyut} spans 39 \emph{subanta/sarvan\={a}man} stems (936 forms), 8 \emph{k\d{r}t} suffixes on 12 roots (96), \emph{li\d{t}} (36), \emph{san} (8), 5 \emph{lak\={a}ras} (45), and 10 \emph{ga\d{n}as} (10); \emph{Vidyut} and \emph{Sa\d{m}s\={a}dhan\={\i}} remain broader on \emph{lu\.{n}/ya\.{n}/taddhita} derivations and blind word segmentation.}
+\label{tab:systems}
+\vspace{-8pt}
+\end{table}
+
+\section{Empirical Evaluation and Interface}
+We evaluate across \emph{VedaWeb} (\emph{\d{R}gveda}), \emph{DCS}~\cite{hellwig2010dcs}, \emph{UD-Sanskrit-UFAL}, and \emph{UD-Sanskrit-Vedic}. \textbf{M\={a}he\'{s}vara-6} achieves 100.000\% self-framing recovery on all 770,070 valid \emph{DCS} sentences (271 works, 5.80M words; $95.76\!\to\!27.25$\,MB), 230 \emph{UD-UFAL} (71.1\% smaller), and 25,522 \emph{UD-Vedic} sentences (71.2\% smaller), while flagging 1,133 private-use Hangul codes (\texttt{U+FFB0}\textendash\texttt{FFB2} for {\skt ॐ/ऌ/ॡ}) in \emph{DCS}/\emph{UD-Vedic} and a Dravidian \texttt{U+0946} ({\skt मित्रभॆद}) in \emph{UD-UFAL}. Cycle-accurate C++ circuit simulation (Verilator~5.054) sweeps 179,103 \emph{\d{R}gveda} junctions in \textbf{5.70\,ms} ($2^{20}/2^{20}$ exact RTL--Python agreement), and domain analysis across 5,011,930 \emph{DCS} and 176,824 \emph{UD} junctions quantifies many-to-one sandhi collision rates at 24.0--29.4\% ($\le 7$\,b fan-in). Our web interface visualizes live \textbf{M\={a}he\'{s}vara-6} hex, \emph{praty\={a}h\={a}ra} intervals, and gate-level \emph{utsarga--apav\={a}da}/\emph{Trip\={a}d\={\i}} traces.
+
+{\footnotesize
+\let\oldthebibliography\thebibliography
+\renewcommand{\thebibliography}[1]{\oldthebibliography{#1}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\bibliographystyle{acl}
+\bibliography{mahesvara_iscls_demo}
+}
+\end{document}
